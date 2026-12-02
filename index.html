@@ -307,11 +307,14 @@ let ampT=null;
 function speak(text,done){
  clearInterval(ampT);ampT=setInterval(()=>{G.amp=G.mode==='speak'?.25+Math.random()*.75:0},90);
  const fin=()=>{clearInterval(ampT);G.amp=0;done()};
- const s=window.speechSynthesis;if(!s||muted){later(2200,fin);return}
- lastSpeech=text;s.cancel();if(!voice)pickVoice();const parts=text.split(/[。！？\n]/).map(x=>x.trim()).filter(Boolean);if(!parts.length){later(500,fin);return}let left=parts.length,ended=false;const once=()=>{if(!ended){ended=true;fin()}};
+ const wasKA=ka;ka=false;const s=window.speechSynthesis;if(!s||muted){later(2200,fin);return}
+ lastSpeech=text;if(!wasKA)s.cancel();if(!voice)pickVoice();const parts=text.split(/[。！？\n]/).map(x=>x.trim()).filter(Boolean);if(!parts.length){later(500,fin);return}let left=parts.length,ended=false;const once=()=>{if(!ended){ended=true;fin()}};
  setTimeout(()=>{try{s.resume()}catch(e){}parts.forEach(p=>{const u=new SpeechSynthesisUtterance(p+'。');u.lang='ja-JP';u.pitch=.62;u.rate=.88;if(voice)u.voice=voice;u.onend=u.onerror=()=>{if(--left===0)once()};s.speak(u)})},150);
  later(40000,once)}
 let lastSpeech='';
+/* 待っている間、iPhoneの読み上げが眠らないように、ほぼ無音の短い声をつなぎ続ける */
+let ka=false;
+function keepAlive(){if(!ka||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance('。');u.lang='ja-JP';u.volume=0.01;u.onend=u.onerror=()=>{if(ka)setTimeout(keepAlive,250)};speechSynthesis.speak(u)}catch(e){}}
 /* 答えの欄をタップすると、もう一度読み上げる（iPhoneで声が出なかったときの保険） */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#log .a');if(!a||!lastSpeech)return;unlockTTS();speak(lastSpeech,()=>{if(G.mode==='speak')set('idle')})});
 /* ---------- 読み間違い辞書 ---------- */
@@ -351,7 +354,7 @@ async function ask(q){
  q=q.trim().replace(/^(ジャービス|じゃーびす|ジャーヴィス|JARVIS)[、。,\s]*/i,'');if(!q||G.mode==='think'||G.mode==='boot')return;clear();if(window.speechSynthesis)speechSynthesis.cancel();
  if(!TOKEN&&!askToken())return;
  addMsg('q','「'+esc(q)+'」');
- set('think','考えています…');fx('think');G.active=new Set();ack();
+ set('think','考えています…');fx('think');G.active=new Set();ack();ka=true;keepAlive();
  const ids=['cal','slack','rece','ledger','manual','net'];let k=0;
  const pulse=()=>{$('stream').textContent='▶ '+THINK[Math.min(k,THINK.length-1)];G.active=new Set([ids[k%ids.length]]);fx('line');k++;later(1800,pulse)};later(900,pulse);
  let res;
