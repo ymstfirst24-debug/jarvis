@@ -308,9 +308,12 @@ function speak(text,done){
  clearInterval(ampT);ampT=setInterval(()=>{G.amp=G.mode==='speak'?.25+Math.random()*.75:0},90);
  const fin=()=>{clearInterval(ampT);G.amp=0;done()};
  const s=window.speechSynthesis;if(!s||muted){later(2200,fin);return}
- s.cancel();if(!voice)pickVoice();const parts=text.split('。').map(x=>x.trim()).filter(Boolean);let left=parts.length,ended=false;const once=()=>{if(!ended){ended=true;fin()}};
- parts.forEach(p=>{const u=new SpeechSynthesisUtterance(p+'。');u.lang='ja-JP';u.pitch=.62;u.rate=.88;if(voice)u.voice=voice;u.onend=u.onerror=()=>{if(--left===0)once()};s.speak(u)});
- later(25000,once)}
+ lastSpeech=text;s.cancel();if(!voice)pickVoice();const parts=text.split(/[。！？\n]/).map(x=>x.trim()).filter(Boolean);if(!parts.length){later(500,fin);return}let left=parts.length,ended=false;const once=()=>{if(!ended){ended=true;fin()}};
+ setTimeout(()=>{try{s.resume()}catch(e){}parts.forEach(p=>{const u=new SpeechSynthesisUtterance(p+'。');u.lang='ja-JP';u.pitch=.62;u.rate=.88;if(voice)u.voice=voice;u.onend=u.onerror=()=>{if(--left===0)once()};s.speak(u)})},150);
+ later(40000,once)}
+let lastSpeech='';
+/* 答えの欄をタップすると、もう一度読み上げる（iPhoneで声が出なかったときの保険） */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#log .a');if(!a||!lastSpeech)return;unlockTTS();speak(lastSpeech,()=>{if(G.mode==='speak')set('idle')})});
 /* ---------- 読み間違い辞書 ---------- */
 const YOMI=[[/入金日/g,'にゅうきんび'],[/特指示/g,'とくしじ'],[/別表7|別表７|別7/g,'べっぴょうなな'],[/金丸/g,'かなまる'],[/(提出|対応|処理|確認|登録|回収)済み?/g,'$1ずみ'],[/済/g,'すみ'],[/様/g,'さま'],[/ＦＩＲＳＴ\.?24|FIRST\.?24/g,'ファーストにじゅうよん'],[/iBow/gi,'アイボウ'],[/Slack/gi,'スラック'],[/〜|～/g,'から'],[/(\d+)\/(\d+)/g,'$1月$2日']];
 const yomi=s=>YOMI.reduce((t,[a,b])=>t.replace(a,b),s);
@@ -338,6 +341,7 @@ const gs=(fn,...a)=>fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/p
 /* 話しかけた瞬間に声で返事する */
 const ACKS=['かしこまりました。','承知しました。確認します。','了解しました。','少々お待ちください。'];
 function ack(){if(muted||!window.speechSynthesis)return;try{speechSynthesis.cancel();if(!voice)pickVoice();const u=new SpeechSynthesisUtterance(ACKS[Math.floor(Math.random()*ACKS.length)]);u.lang='ja-JP';u.pitch=.62;u.rate=.95;if(voice)u.voice=voice;speechSynthesis.speak(u)}catch(e){}}
+setInterval(()=>{try{if(window.speechSynthesis&&!speechSynthesis.speaking)speechSynthesis.resume()}catch(e){}},5000);
 const clean=s=>String(s||'').replace(/\*\*/g,'').replace(/^#+\s*/gm,'');
 function askToken(){waitTok=true;$('in').value='';$('in').type='password';$('in').placeholder='最初に合言葉を入れて Enter を押してください';$('in').focus();$('cap').textContent='合言葉を入れてください';return ''}
 const ERR={unauthorized:'合言葉が違います。',no_api_key:'APIキーがまだ設定されていません。',server_error:'エラーが起きました。',empty:'質問が空でした。'};
@@ -359,7 +363,7 @@ async function ask(q){
  G.active=new Set(res.sources||[]);set('speak','応答中');fx('answer');
  const head='JARVIS'+(res.sources&&res.sources.length?' ／ '+res.sources.map(s=>SRCJ[s]||s).join('・'):'');
  const box=addMsg('a','<em>'+esc(head)+'</em><span></span>');
- later(200,()=>{typeOut(box.querySelector('span'),clean(res.display));speak(yomi(res.speech||''),()=>{if(G.mode==='speak'){set('idle','もう一度、核を押して話しかける');G.active=new Set()}})});
+ later(200,()=>{typeOut(box.querySelector('span'),clean(res.display));speak(yomi(res.speech||''),()=>{if(G.mode==='speak'){set('idle','もう一度、核を押して話しかける（声が出なければ答えをタップ）');G.active=new Set()}})});
  if(!TOKEN)setTimeout(askToken,800);else refreshStats();
 }
 /* ---------- 本物のマイク ---------- */
