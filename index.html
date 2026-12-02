@@ -104,6 +104,29 @@ dialog{background:#04131d;color:var(--ink);border:1px solid var(--c);box-shadow:
 }
 @media(min-width:981px) and (max-height:720px){.note,.syslog{display:none}header .logo span{display:none}.logo b{font-size:20px}.hd button,.st{min-height:36px;padding-top:0;padding-bottom:0}.st{padding:7px 10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* スマホ：スクロールなしで1画面に収める（2026-12-03） */
+@media(max-width:980px){
+ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+ .wrap{height:100vh;height:100dvh;padding:calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-bottom) + 6px);gap:4px}
+ header{flex-wrap:nowrap;padding-bottom:4px;gap:6px}
+ .logo b{font-size:16px;letter-spacing:.2em}
+ .logo span,.clock,#boot,.st{display:none}
+ .hd{gap:6px;flex-wrap:nowrap}
+ .hd button{min-height:34px;padding:0 10px;font-size:12px}
+ .stage{flex:1 1 auto;min-height:0;height:auto;display:block}
+ .side{display:none}
+ #gl,.mid{height:100%!important}
+ .hud{margin-top:0}#wave{height:18px}.cap{font-size:13px;min-height:18px}.stream{min-height:0;font-size:11px}
+ .bottom{flex:0 0 auto;gap:6px;padding-top:6px}
+ .log{max-height:32vh;max-height:32dvh}
+ .log:empty{display:none}
+ .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+ .chips button{min-height:34px;white-space:nowrap;flex:0 0 auto;font-size:13px}
+ input,form button{min-height:40px}
+ input{font-size:16px}
+ .note{display:none}
+}
 </style>
 </head>
 <body>
