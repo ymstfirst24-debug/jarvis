@@ -321,8 +321,8 @@ function speak(text,done){
  lastSpeech=text;if(!wasKA)s.cancel();if(!voice)pickVoice();
  /* iPhoneは長い1文を読まないことがあるので、80文字ごとに区切る（2026-12-03） */
  const parts=[];text.split(/[。！？\n]/).map(x=>x.trim()).filter(Boolean).forEach(p=>{while(p.length>80){let k=p.lastIndexOf('、',80);if(k<20)k=80;parts.push(p.slice(0,k+1));p=p.slice(k+1)}if(p)parts.push(p)});
- if(!parts.length){later(500,fin);return}let left=parts.length,ended=false,started=false;const once=()=>{if(!ended){ended=true;fin()}};
- const go=()=>{try{s.resume()}catch(e){}parts.forEach(p=>{const u=new SpeechSynthesisUtterance(/[。、]$/.test(p)?p:p+'。');u.lang='ja-JP';u.pitch=.62;u.rate=.88;if(voice)u.voice=voice;u.onstart=()=>{started=true};u.onend=u.onerror=()=>{if(--left===0)once()};s.speak(u)})};
+ if(!parts.length){later(500,fin);return}let left=parts.length,ended=false,started=false,retried=false;if(!(s.getVoices()||[]).some(v=>/^ja/i.test(v.lang)))$('cap').textContent='このパソコンには日本語の読み上げ音声が見つかりません';const once=()=>{if(!ended){ended=true;fin()}};
+ const go=()=>{try{s.resume()}catch(e){}parts.forEach(p=>{const u=new SpeechSynthesisUtterance(/[。、]$/.test(p)?p:p+'。');u.lang='ja-JP';u.pitch=.62;u.rate=.88;if(voice)u.voice=voice;u.onstart=()=>{started=true};u.onend=()=>{if(--left===0)once()};u.onerror=ev=>{const er=(ev&&ev.error)||'';if(!started&&voice&&!retried&&er!=='interrupted'&&er!=='canceled'){retried=true;voice=null;try{s.cancel()}catch(e){}left=parts.length;setTimeout(go,200);return}if(er&&er!=='interrupted'&&er!=='canceled')$('cap').textContent='声を出せませんでした（'+er+'）';if(--left===0)once()};s.speak(u)})};
  setTimeout(go,150);
  /* 2.5秒たっても声が出なければ、iPhoneに止められている。画面をどこか1回タップすれば読み上げる */
  if(IOS)setTimeout(()=>{if(started||ended)return;try{s.cancel()}catch(e){}left=parts.length;$('cap').textContent='🔊 画面のどこかをタップすると読み上げます';
