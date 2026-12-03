@@ -318,13 +318,20 @@ function speak(text,done){
  clearInterval(ampT);ampT=setInterval(()=>{G.amp=G.mode==='speak'?.25+Math.random()*.75:0},90);
  const fin=()=>{clearInterval(ampT);G.amp=0;done()};
  const wasKA=ka;ka=false;const s=window.speechSynthesis;if(!s||muted){later(2200,fin);return}
- lastSpeech=text;if(!wasKA)s.cancel();if(!voice)pickVoice();const parts=text.split(/[。！？\n]/).map(x=>x.trim()).filter(Boolean);if(!parts.length){later(500,fin);return}let left=parts.length,ended=false;const once=()=>{if(!ended){ended=true;fin()}};
- setTimeout(()=>{try{s.resume()}catch(e){}parts.forEach(p=>{const u=new SpeechSynthesisUtterance(p+'。');u.lang='ja-JP';u.pitch=.62;u.rate=.88;if(voice)u.voice=voice;u.onend=u.onerror=()=>{if(--left===0)once()};s.speak(u)})},150);
- later(40000,once)}
+ lastSpeech=text;if(!wasKA)s.cancel();if(!voice)pickVoice();
+ /* iPhoneは長い1文を読まないことがあるので、80文字ごとに区切る（2026-12-03） */
+ const parts=[];text.split(/[。！？\n]/).map(x=>x.trim()).filter(Boolean).forEach(p=>{while(p.length>80){let k=p.lastIndexOf('、',80);if(k<20)k=80;parts.push(p.slice(0,k+1));p=p.slice(k+1)}if(p)parts.push(p)});
+ if(!parts.length){later(500,fin);return}let left=parts.length,ended=false,started=false;const once=()=>{if(!ended){ended=true;fin()}};
+ const go=()=>{try{s.resume()}catch(e){}parts.forEach(p=>{const u=new SpeechSynthesisUtterance(/[。、]$/.test(p)?p:p+'。');u.lang='ja-JP';u.pitch=.62;u.rate=.88;if(voice)u.voice=voice;u.onstart=()=>{started=true};u.onend=u.onerror=()=>{if(--left===0)once()};s.speak(u)})};
+ setTimeout(go,150);
+ /* 2.5秒たっても声が出なければ、iPhoneに止められている。画面をどこか1回タップすれば読み上げる */
+ setTimeout(()=>{if(started||ended)return;try{s.cancel()}catch(e){}left=parts.length;$('cap').textContent='🔊 画面のどこかをタップすると読み上げます';
+  const tap=()=>{removeEventListener('pointerdown',tap,true);if(ended)return;ttsReady=false;unlockTTS();go();$('cap').textContent='応答中'};addEventListener('pointerdown',tap,true)},2650);
+ later(120000,once)}
 let lastSpeech='';
 /* 待っている間、iPhoneの読み上げが眠らないように、ほぼ無音の短い声をつなぎ続ける */
 let ka=false;
-function keepAlive(){if(!ka||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance('。');u.lang='ja-JP';u.volume=0.01;u.onend=u.onerror=()=>{if(ka)setTimeout(keepAlive,250)};speechSynthesis.speak(u)}catch(e){}}
+function keepAlive(){if(!ka||!window.speechSynthesis)return;try{let n=false;const nx=()=>{if(n)return;n=true;if(ka)setTimeout(keepAlive,250)};const u=new SpeechSynthesisUtterance('ん');u.lang='ja-JP';u.volume=0.01;u.rate=1.6;u.onend=u.onerror=nx;setTimeout(nx,4000);speechSynthesis.speak(u)}catch(e){}}
 /* 答えの欄をタップすると、もう一度読み上げる（iPhoneで声が出なかったときの保険） */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#log .a');if(!a||!lastSpeech)return;unlockTTS();speak(lastSpeech,()=>{if(G.mode==='speak')set('idle')})});
 /* ---------- 読み間違い辞書 ---------- */
