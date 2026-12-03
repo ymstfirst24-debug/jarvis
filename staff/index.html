@@ -384,7 +384,7 @@ async function ask(q){
  clear();$('stream').textContent='';
  if(res&&res.error==='unauthorized'){clear();$('stream').textContent='';set('idle','');askToken('ログインの期限が切れたか、使えない状態になりました。もう一度ログインしてください。');return}
  if(!res||!res.ok){G.active=new Set();set('speak','');const m=ERR[res&&res.error]||('つながりませんでした（'+((res&&(res.message||res.error))||'')+'）');addMsg('a','<em>JARVIS</em>'+esc(m));speak('申し訳ありません。'+m,()=>{if(G.mode==='speak')set('idle','もう一度、核を押して話しかける')});return}
- history.push({role:'user',text:q},{role:'assistant',text:res.display});history=history.slice(-6);
+ history.push({role:'user',text:q},{role:'assistant',text:res.display});history=history.slice(-20);
  G.active=new Set(res.sources||[]);set('speak','応答中');fx('answer');
  const head='JARVIS'+(res.sources&&res.sources.length?' ／ '+res.sources.map(s=>SRCJ[s]||s).join('・'):'');
  const box=addMsg('a','<em>'+esc(head)+'</em><span></span>');
