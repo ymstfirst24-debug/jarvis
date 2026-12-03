@@ -364,7 +364,7 @@ $('lbtn').onclick=startLogin;
 $('logout').onclick=async()=>{const t=TOKEN;askToken('ログアウトしました。');if(t){try{await gs('logout',t)}catch(e){}}};
 const LOGIN_ERR={not_registered:'まだ社員台帳に登録されていません。管理者に知らせました。登録されたら、もう一度ログインしてください。',blocked:'',wrong_workspace:'会社のSlackでログインしてください。',not_configured:'ログインの準備がまだできていません。管理者に連絡してください。',slack_login_failed:'Slackでのログインに失敗しました。もう一度お試しください。'};
 async function finishLogin(){const q=new URLSearchParams(location.search),code=q.get('code'),st=q.get('state');if(!code)return false;
-history.replaceState(null,'',REDIRECT);let ok=false;try{ok=st&&st===sessionStorage.getItem('jarvis_state')}catch(e){}
+try{window.history.replaceState(null,'',REDIRECT)}catch(e){}let ok=false;try{ok=st&&st===sessionStorage.getItem('jarvis_state')}catch(e){}
 if(!ok){askToken('もう一度ログインしてください。');return true}
 $('lmsg').textContent='ログインしています…';$('login').classList.add('on');
 try{const r=await gs('login',code,REDIRECT);if(r&&r.ok){TOKEN=r.session;LS.set('jarvis_staff_session',TOKEN);$('login').classList.remove('on');addMsg('a','<em>JARVIS</em>'+esc(r.name)+'さん、ようこそ。中央の光る核を押して話しかけてください。');refreshStats()}
@@ -435,7 +435,7 @@ $('boot').onclick=()=>{if(G.mode==='think'||G.mode==='listen')return;clear();if(
  later(1200,refreshStats);
  later(3300,()=>{$('stream').textContent='';G.active=new Set();fx('answer');set('speak','');speak('おかえりなさい。全システム、オンライン。本日も、業務の監視を開始します。',()=>{if(G.mode==='speak')set('idle','中央の光る核を押して話しかける')})})};
 addMsg('a','<em>JARVIS</em>ジャービスです。\n中央の光る核（またはスペースキー）を押して話しかけるか、下の欄に打ち込んでください。');
-finishLogin().then(done=>{if(done)return;if(!TOKEN)askToken();else gs('me',TOKEN).then(r=>{if(r&&r.ok){setPanel('me',r.name,r.role||'',1);refreshStats()}else askToken('もう一度ログインしてください。')}).catch(()=>refreshStats())});
+finishLogin().catch(()=>{askToken('もう一度ログインしてください。');return true}).then(done=>{if(done)return;if(!TOKEN)askToken();else gs('me',TOKEN).then(r=>{if(r&&r.ok){setPanel('me',r.name,r.role||'',1);refreshStats()}else askToken('もう一度ログインしてください。')}).catch(()=>refreshStats())});
 }
 </script>
 </body>
