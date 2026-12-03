@@ -325,8 +325,8 @@ function speak(text,done){
  const go=()=>{try{s.resume()}catch(e){}parts.forEach(p=>{const u=new SpeechSynthesisUtterance(/[。、]$/.test(p)?p:p+'。');u.lang='ja-JP';u.pitch=.62;u.rate=.88;if(voice)u.voice=voice;u.onstart=()=>{started=true};u.onend=u.onerror=()=>{if(--left===0)once()};s.speak(u)})};
  setTimeout(go,150);
  /* 2.5秒たっても声が出なければ、iPhoneに止められている。画面をどこか1回タップすれば読み上げる */
- setTimeout(()=>{if(started||ended)return;try{s.cancel()}catch(e){}left=parts.length;$('cap').textContent='🔊 画面のどこかをタップすると読み上げます';
-  const tap=()=>{removeEventListener('pointerdown',tap,true);if(ended)return;ttsReady=false;unlockTTS();go();$('cap').textContent='応答中'};addEventListener('pointerdown',tap,true)},2650);
+ if(IOS)setTimeout(()=>{if(started||ended)return;try{s.cancel()}catch(e){}left=parts.length;$('cap').textContent='🔊 画面のどこかをタップすると読み上げます';
+  const tap=()=>{removeEventListener('pointerdown',tap,true);if(ended)return;ttsReady=false;unlockTTS();go();$('cap').textContent='応答中'};addEventListener('pointerdown',tap,true)},4000);
  later(120000,once)}
 let lastSpeech='';
 /* 待っている間、iPhoneの読み上げが眠らないように、ほぼ無音の短い声をつなぎ続ける */
@@ -361,7 +361,7 @@ const gs=(fn,...a)=>fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/p
 /* 話しかけた瞬間に声で返事する */
 const ACKS=['かしこまりました。','承知しました。確認します。','了解しました。','少々お待ちください。'];
 function ack(){if(muted||!window.speechSynthesis)return;try{speechSynthesis.cancel();if(!voice)pickVoice();const u=new SpeechSynthesisUtterance(ACKS[Math.floor(Math.random()*ACKS.length)]);u.lang='ja-JP';u.pitch=.62;u.rate=.95;if(voice)u.voice=voice;speechSynthesis.speak(u)}catch(e){}}
-setInterval(()=>{try{if(window.speechSynthesis&&!speechSynthesis.speaking)speechSynthesis.resume()}catch(e){}},5000);
+setInterval(()=>{try{if(window.speechSynthesis&&(speechSynthesis.paused||!speechSynthesis.speaking))speechSynthesis.resume()}catch(e){}},3000);
 const clean=s=>String(s||'').replace(/\*\*/g,'').replace(/^#+\s*/gm,'');
 function askToken(msg){TOKEN='';LS.set('jarvis_staff_session','');$('lmsg').textContent=msg||'Slackのアカウントでログインしてください。';$('login').classList.add('on');return ''}
 async function startLogin(){try{const c=await gs('config');if(!c||!c.clientId){$('lmsg').textContent='ログインの準備がまだできていません。管理者に連絡してください。';return}
