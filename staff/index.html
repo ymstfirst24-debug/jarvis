@@ -362,7 +362,9 @@ const GAS_URL='https://script.google.com/macros/s/AKfycbyZfR57RA8nzIBTDeqtgnhPLp
 /* 画面はGASの外（独立したページ）に置き、マイクを使えるようにする。頭脳はGAS（Slackログインで守る） */
 const gs=(fn,...a)=>fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:a})}).then(r=>r.json());
 /* 話しかけた瞬間に声で返事する */
-const ACKS=['かしこまりました。','承知しました。確認します。','了解しました。','少々お待ちください。'];
+const ACKS=['かしこまりました。ただいま考えています。少々お待ちくださいませ。','承知しました。確認します。少々お待ちください。','了解しました。調べますので、少々お待ちくださいませ。'];
+const FILL=['関連するデータを、照合しています。','情報を整理しています。もうしばらく、お待ちください。','まもなく、お答えします。','もう少々、お時間をいただきます。'];
+function say(t){if(muted||!window.speechSynthesis)return;try{pickVoice();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.pitch=.62;u.rate=.95;if(voice)u.voice=voice;speechSynthesis.speak(u)}catch(e){}}
 function ack(){if(muted||!window.speechSynthesis)return;try{speechSynthesis.cancel();pickVoice();const u=new SpeechSynthesisUtterance(ACKS[Math.floor(Math.random()*ACKS.length)]);u.lang='ja-JP';u.pitch=.62;u.rate=.95;if(voice)u.voice=voice;speechSynthesis.speak(u)}catch(e){}}
 setInterval(()=>{try{if(window.speechSynthesis&&(speechSynthesis.paused||!speechSynthesis.speaking))speechSynthesis.resume()}catch(e){}},3000);
 const clean=s=>String(s||'').replace(/\*\*/g,'').replace(/^#+\s*/gm,'');
@@ -389,6 +391,8 @@ async function ask(q){
  set('think','考えています…');fx('think');G.active=new Set();ack();ka=true;keepAlive();
  const ids=['cal','slack','rece','ledger','manual','net'];let k=0;
  const pulse=()=>{$('stream').textContent='▶ '+THINK[Math.min(k,THINK.length-1)];G.active=new Set([ids[k%ids.length]]);fx('line');k++;later(1800,pulse)};later(900,pulse);
+ /* 待ち時間がピーン音だけで長いので、5秒ごとにつなぎの声を入れる（2026-12-09） */
+ let fi=0;const filler=()=>{if(G.mode!=='think')return;say(FILL[Math.min(fi,FILL.length-1)]);fi++;later(fi<FILL.length?5500:8000,filler)};later(5000,filler);
  let res;
  try{res=await gs('jarvisAsk',TOKEN,q,history)}catch(e){res={ok:false,error:'net',message:String(e&&e.message||e)}}
  clear();$('stream').textContent='';
