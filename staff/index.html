@@ -311,7 +311,7 @@ function fx(k){if(muted)return;try{const t=now();
 }catch(e){}}
 /* ---------- 声 ---------- */
 let voice=null;
-const BAD=new Set();function pickVoice(){const vs=((window.speechSynthesis&&speechSynthesis.getVoices())||[]).filter(v=>!BAD.has(v.name));for(const r of[/Otoya.*(Enhanced|拡張)/i,/Otoya.*(Premium|高品質)/i,/Otoya/i,/Hattori/i,/Keita|Ichiro/i]){const v=vs.find(x=>r.test(x.name));if(v){voice=v;return}}voice=vs.find(v=>/ja/i.test(v.lang))||null}
+const BAD=new Set();function pickVoice(){const vs=((window.speechSynthesis&&speechSynthesis.getVoices())||[]).filter(v=>!BAD.has(v.name));for(const r of[/Otoya.*(Enhanced|拡張)/i,/Otoya.*(Premium|高品質)/i,/Otoya/i,/Hattori/i,/Keita|Ichiro/i]){const v=vs.find(x=>r.test(x.name));if(v){voice=v;return}}voice=vs.find(v=>/Google/i.test(v.name)&&/ja/i.test(v.lang))||vs.find(v=>/ja/i.test(v.lang))||null}
 /* Safariは声の一覧があとから届くのに知らせてこないので、何度か選び直す（2026-12-08） */
 if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;[300,1000,2500,5000,10000].forEach(t=>setTimeout(pickVoice,t))}
 let ampT=null;
@@ -326,6 +326,8 @@ function speak(text,done){
  const go=()=>{try{s.resume()}catch(e){}parts.forEach(p=>{const u=new SpeechSynthesisUtterance(/[。、]$/.test(p)?p:p+'。');u.lang='ja-JP';u.pitch=.62;u.rate=.88;if(voice)u.voice=voice;const t0=Date.now();u.onstart=()=>{started=true};u.onend=()=>{if(!started&&!retried&&Date.now()-t0<350&&p.length>3){u.onerror({error:'silent'});return}if(--left===0)once()};u.onerror=ev=>{const er=(ev&&ev.error)||'';if(!started&&!retried&&er!=='interrupted'&&er!=='canceled'){retried=true;if(voice)BAD.add(voice.name);voice=null;pickVoice();try{s.cancel()}catch(e){}left=parts.length;setTimeout(go,200);return}if(er&&er!=='interrupted'&&er!=='canceled')$('cap').textContent='声を出せませんでした（'+er+'）';if(--left===0)once()};s.speak(u)})};
  setTimeout(go,150);
  /* 2.5秒たっても声が出なければ、iPhoneに止められている。画面をどこか1回タップすれば読み上げる */
+ /* Macのchromeで、Otoyaがエラーも出さずに黙ることがある。3秒しゃべらなければ、その声をやめて別の日本語の声（Google 日本語など）で読み直す（2026-12-08） */
+ if(!IOS)setTimeout(()=>{if(started||ended||retried)return;retried=true;if(voice)BAD.add(voice.name);voice=null;pickVoice();try{s.cancel()}catch(e){}left=parts.length;$('cap').textContent='声を切り替えました：'+(voice?voice.name:'日本語の声が見つかりません');setTimeout(go,200)},3000);
  if(IOS)setTimeout(()=>{if(started||ended)return;try{s.cancel()}catch(e){}left=parts.length;$('cap').textContent='🔊 画面のどこかをタップすると読み上げます';
   const tap=()=>{removeEventListener('pointerdown',tap,true);if(ended)return;ttsReady=false;unlockTTS();go();$('cap').textContent='応答中'};addEventListener('pointerdown',tap,true)},4000);
  later(120000,once)}
