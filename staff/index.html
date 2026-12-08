@@ -312,13 +312,14 @@ function fx(k){if(muted)return;try{const t=now();
 /* ---------- 声 ---------- */
 let voice=null;
 const BAD=new Set();function pickVoice(){const vs=((window.speechSynthesis&&speechSynthesis.getVoices())||[]).filter(v=>!BAD.has(v.name));for(const r of[/Otoya.*(Enhanced|拡張)/i,/Otoya.*(Premium|高品質)/i,/Otoya/i,/Hattori/i,/Keita|Ichiro/i]){const v=vs.find(x=>r.test(x.name));if(v){voice=v;return}}voice=vs.find(v=>/ja/i.test(v.lang))||null}
-if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+/* Safariは声の一覧があとから届くのに知らせてこないので、何度か選び直す（2026-12-08） */
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;[300,1000,2500,5000,10000].forEach(t=>setTimeout(pickVoice,t))}
 let ampT=null;
 function speak(text,done){
  clearInterval(ampT);ampT=setInterval(()=>{G.amp=G.mode==='speak'?.25+Math.random()*.75:0},90);
  const fin=()=>{clearInterval(ampT);G.amp=0;done()};
  const wasKA=ka;ka=false;const s=window.speechSynthesis;if(!s||muted){later(2200,fin);return}
- lastSpeech=text;if(!wasKA)s.cancel();if(!voice)pickVoice();
+ lastSpeech=text;if(!wasKA)s.cancel();pickVoice();
  /* iPhoneは長い1文を読まないことがあるので、80文字ごとに区切る（2026-12-03） */
  const parts=[];text.split(/[。！？\n]/).map(x=>x.trim()).filter(Boolean).forEach(p=>{while(p.length>80){let k=p.lastIndexOf('、',80);if(k<20)k=80;parts.push(p.slice(0,k+1));p=p.slice(k+1)}if(p)parts.push(p)});
  if(!parts.length){later(500,fin);return}let left=parts.length,ended=false,started=false,retried=false;if(!(s.getVoices()||[]).some(v=>/^ja/i.test(v.lang)))$('cap').textContent='このパソコンには日本語の読み上げ音声が見つかりません';const once=()=>{if(!ended){ended=true;fin()}};
@@ -360,7 +361,7 @@ const GAS_URL='https://script.google.com/macros/s/AKfycbyZfR57RA8nzIBTDeqtgnhPLp
 const gs=(fn,...a)=>fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:a})}).then(r=>r.json());
 /* 話しかけた瞬間に声で返事する */
 const ACKS=['かしこまりました。','承知しました。確認します。','了解しました。','少々お待ちください。'];
-function ack(){if(muted||!window.speechSynthesis)return;try{speechSynthesis.cancel();if(!voice)pickVoice();const u=new SpeechSynthesisUtterance(ACKS[Math.floor(Math.random()*ACKS.length)]);u.lang='ja-JP';u.pitch=.62;u.rate=.95;if(voice)u.voice=voice;speechSynthesis.speak(u)}catch(e){}}
+function ack(){if(muted||!window.speechSynthesis)return;try{speechSynthesis.cancel();pickVoice();const u=new SpeechSynthesisUtterance(ACKS[Math.floor(Math.random()*ACKS.length)]);u.lang='ja-JP';u.pitch=.62;u.rate=.95;if(voice)u.voice=voice;speechSynthesis.speak(u)}catch(e){}}
 setInterval(()=>{try{if(window.speechSynthesis&&(speechSynthesis.paused||!speechSynthesis.speaking))speechSynthesis.resume()}catch(e){}},3000);
 const clean=s=>String(s||'').replace(/\*\*/g,'').replace(/^#+\s*/gm,'');
 function askToken(msg){TOKEN='';LS.set('jarvis_staff_session','');$('lmsg').textContent=msg||'Slackのアカウントでログインしてください。';$('login').classList.add('on');return ''}
@@ -446,7 +447,7 @@ $('mic').onclick=()=>{const v=$('in').value.trim();if(v){$('in').value='';ask(v)
 addEventListener('keydown',e=>{if(e.code==='Space'&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();listen()}});
 $('chips').onclick=e=>{const b=e.target.closest('button');if(b)ask(QUICK[+b.dataset.i])};
 $('f').onsubmit=e=>{e.preventDefault();const v=$('in').value.trim();if(!v)return;$('in').value='';ask(v)};
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'音 OFF':'音 ON';$('mute').setAttribute('aria-pressed',String(muted));if(muted&&window.speechSynthesis)speechSynthesis.cancel();if(!muted){unlockTTS();if(!voice)pickVoice();$('cap').textContent='声のテスト：'+(voice?voice.name:'日本語の声が見つかりません');speak('音声をオンにしました。聞こえていますか。',()=>{if(G.mode==='speak')set('idle')})}};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'音 OFF':'音 ON';$('mute').setAttribute('aria-pressed',String(muted));if(muted&&window.speechSynthesis)speechSynthesis.cancel();if(!muted){unlockTTS();pickVoice();$('cap').textContent='声のテスト：'+(voice?voice.name:'日本語の声が見つかりません');speak('音声をオンにしました。聞こえていますか。',()=>{if(G.mode==='speak')set('idle')})}};
 /* ---------- 画面の数字（AIを使わない） ---------- */
 async function refreshStats(){
  if(!TOKEN){setPanel('link','OFF','未ログイン',0,1);return}
